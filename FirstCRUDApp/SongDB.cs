@@ -6,33 +6,41 @@ public static class SongDB
 {
     public static List<Song> GetAllSongs()
     {
-        // Get connection to database
-        SqlConnection con = new();
-        con.ConnectionString = "Data Source=localhost;Initial Catalog=SongDb;Integrated Security=True;Trust Server Certificate=True;";
+        // Data Source - server name or IP address of the database server
+        // Initial Catalog - the name of the database
+        // Integrated Security - use Windows Authentication to connect to the database
+        // Trust Server Certificate - allows the connection to the database server even if the server's SSL certificate is not trusted
+        SqlConnection con = new()
+        {
+            ConnectionString = "Data Source=localhost;Initial Catalog=SongDb;Integrated Security=True;Trust Server Certificate=True;"
+        };
+
+        // Prepare our SQL
+        SqlCommand selectCommand = new()
+        {
+            Connection = con,
+            CommandText =
+                """
+                SELECT Id
+                , Genre
+                , Artists
+                , SongTitle
+                , Album
+                , NumberOfStreams
+                , SongFileLocation 
+                FROM Songs
+                """
+        };
 
         // Open the connection to the database
         con.Open();
-
-        // Prepare our SQL
-        SqlCommand selectCommand = new();
-        selectCommand.Connection = con;
-        selectCommand.CommandText =
-            """
-            SELECT Id
-            , Genre
-            , Artists
-            , SongTitle
-            , Album
-            , NumberOfStreams
-            , SongFileLocation 
-            FROM Songs
-            """;
 
         // Execute SQL
         SqlDataReader reader = selectCommand.ExecuteReader();
 
         // Read results and put data into a List<Song>
-        List<Song> songs = new();
+        List<Song> songs = [];
+
         while (reader.Read())
         {
             Song mySong = new()

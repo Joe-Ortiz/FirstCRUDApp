@@ -66,7 +66,39 @@ public static class SongDB
 
     public static void UpdateSong(Song song)
     {
-        throw new NotImplementedException();
+        using SqlConnection con = GetConnection();
+        using SqlCommand updateCommand = new()
+        {
+            Connection = con,
+            CommandText =
+                """
+                UPDATE Songs
+                SET Genre = @Genre,
+                    Artists = @Artists,
+                    SongTitle = @SongTitle,
+                    Album = @Album,
+                    NumberOfStreams = @NumberOfStreams,
+                    SongFileLocation = @SongFileLocation
+                WHERE Id = @Id
+                """
+        };
+
+        updateCommand.Parameters.Add("@Genre", System.Data.SqlDbType.NVarChar, 100).Value =
+            song.Genre is null ? DBNull.Value : song.Genre;
+        updateCommand.Parameters.Add("@Artists", System.Data.SqlDbType.NVarChar, 500).Value =
+            string.Join(", ", song.Artists);
+        updateCommand.Parameters.Add("@SongTitle", System.Data.SqlDbType.NVarChar, 374).Value = song.SongTitle;
+        updateCommand.Parameters.Add("@Album", System.Data.SqlDbType.NVarChar, 200).Value = song.Album;
+        updateCommand.Parameters.Add("@NumberOfStreams", System.Data.SqlDbType.Decimal).Value =
+            Convert.ToDecimal(song.NumberOfStreams);
+        updateCommand.Parameters["@NumberOfStreams"].Precision = 20;
+        updateCommand.Parameters["@NumberOfStreams"].Scale = 0;
+        updateCommand.Parameters.Add("@SongFileLocation", System.Data.SqlDbType.NVarChar, 260).Value =
+            song.SongFileLocation;
+        updateCommand.Parameters.Add("@Id", System.Data.SqlDbType.Int).Value = song.Id;
+
+        con.Open();
+        updateCommand.ExecuteNonQuery();
     }
 
     public static void DeleteSong(int songId)

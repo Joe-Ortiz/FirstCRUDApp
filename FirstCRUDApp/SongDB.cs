@@ -6,17 +6,10 @@ public static class SongDB
 {
     public static List<Song> GetAllSongs()
     {
-        // Data Source - server name or IP address of the database server
-        // Initial Catalog - the name of the database
-        // Integrated Security - use Windows Authentication to connect to the database
-        // Trust Server Certificate - allows the connection to the database server even if the server's SSL certificate is not trusted
-        SqlConnection con = new()
-        {
-            ConnectionString = "Data Source=localhost;Initial Catalog=SongDb;Integrated Security=True;Trust Server Certificate=True;"
-        };
+        using SqlConnection con = GetConnection();
 
         // Prepare our SQL
-        SqlCommand selectCommand = new()
+        using SqlCommand selectCommand = new()
         {
             Connection = con,
             CommandText =
@@ -36,7 +29,7 @@ public static class SongDB
         con.Open();
 
         // Execute SQL
-        SqlDataReader reader = selectCommand.ExecuteReader();
+        using SqlDataReader reader = selectCommand.ExecuteReader();
 
         // Read results and put data into a List<Song>
         List<Song> songs = [];
@@ -60,7 +53,7 @@ public static class SongDB
         }
 
         // Close the connection to the database
-        con.Close();
+        //con.Close(); // Not needed because of the using statement
 
         // Return the list of songs
         return songs;
@@ -78,6 +71,22 @@ public static class SongDB
 
     public static void DeleteSong(int songId)
     {
-        throw new NotImplementedException();
+        // Connection is disposed of automatically when the using block ends
+        using SqlConnection con = GetConnection();
+
+        using SqlCommand deleteCommand = new("DELETE FROM Songs WHERE Id = @SongId", con);
+        deleteCommand.Parameters.AddWithValue("@SongId", songId);
+
+        con.Open();
+        deleteCommand.ExecuteNonQuery();
+    }
+
+    private static SqlConnection GetConnection()
+    {
+        // Data Source = server name or IP address
+        // Initial Catalog = database name
+        // Integrated Security = true means use Windows Authentication
+        // Trust Server Certificate = true means trust the server's SSL certificate
+        return new("Data Source=localhost;Initial Catalog=SongDb;Integrated Security=True;Trust Server Certificate=True;");
     }
 }

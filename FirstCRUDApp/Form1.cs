@@ -35,7 +35,7 @@ namespace FirstCRUDApp
 
         private void btnAdd_Click(object? sender, EventArgs e)
         {
-            using AddSongForm addSongForm = new();
+            using SongForm addSongForm = new();
             if (addSongForm.ShowDialog(this) != DialogResult.OK || addSongForm.Song is not Song song)
             {
                 return;
@@ -56,8 +56,29 @@ namespace FirstCRUDApp
 
         private void btnUpdate_Click(object? sender, EventArgs e)
         {
-            // TODO: implement update
-            throw new NotImplementedException();
+            if (lstSongs.SelectedItem is not Song selectedSong)
+            {
+                MessageBox.Show(this, "Select a song to update.", "No Song Selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using SongForm updateSongForm = new(selectedSong);
+            if (updateSongForm.ShowDialog(this) != DialogResult.OK || updateSongForm.Song is not Song updatedSong)
+            {
+                return;
+            }
+
+            try
+            {
+                SongDB.UpdateSong(updatedSong);
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(this, "The song could not be updated.\n\nTry again later.", "Update Song Failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            LoadSongs();
         }
 
         private void btnDelete_Click(object? sender, EventArgs e)

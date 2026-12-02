@@ -83,8 +83,31 @@ namespace FirstCRUDApp
 
         private void btnDelete_Click(object? sender, EventArgs e)
         {
-            // TODO: implement delete
-            throw new NotImplementedException();
+            if (lstSongs.SelectedItem is not Song selectedSong)
+            {
+                MessageBox.Show(this, "Select a song to delete.", "No Song Selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            DialogResult confirmation = MessageBox.Show(this,
+                $"Are you sure you want to delete \"{selectedSong.SongTitle}\"?",
+                "Delete Song", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (confirmation != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                SongDB.DeleteSong(selectedSong.Id);
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(this, "The song could not be deleted.\n\nTry again later.", "Delete Song Failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            LoadSongs();
         }
     }
 }

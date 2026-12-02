@@ -1,3 +1,5 @@
+using Microsoft.Data.SqlClient;
+
 namespace FirstCRUDApp
 {
     public partial class Form1 : Form
@@ -33,8 +35,23 @@ namespace FirstCRUDApp
 
         private void btnAdd_Click(object? sender, EventArgs e)
         {
-            // TODO: open the add song form, then call LoadSongs()
-            throw new NotImplementedException();
+            using AddSongForm addSongForm = new();
+            if (addSongForm.ShowDialog(this) != DialogResult.OK || addSongForm.Song is not Song song)
+            {
+                return;
+            }
+
+            try
+            {
+                SongDB.AddSong(song);
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(this, $"The song could not be added.\n\nTry again later.", "Add Song Failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            LoadSongs();
         }
 
         private void btnUpdate_Click(object? sender, EventArgs e)

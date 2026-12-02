@@ -4,7 +4,17 @@ namespace FirstCRUDApp;
 
 public static class SongDB
 {
+    /// <summary>
+    /// Returns all songs from the DB in the default order (the order the data
+    /// was inserted)
+    /// </summary>
+    /// <returns></returns>
     public static List<Song> GetAllSongs()
+    {
+        return GetSongs(string.Empty);
+    }
+
+    private static List<Song> GetSongs(string orderByClause)
     {
         using SqlConnection con = GetConnection();
 
@@ -12,8 +22,9 @@ public static class SongDB
         using SqlCommand selectCommand = new()
         {
             Connection = con,
+            // orderByClause is only ever a hard-coded value from this class, never user input
             CommandText =
-                """
+                $"""
                 SELECT Id
                 , Genre
                 , Artists
@@ -22,6 +33,7 @@ public static class SongDB
                 , NumberOfStreams
                 , SongFileLocation 
                 FROM Songs
+                {orderByClause}
                 """
         };
 
@@ -57,6 +69,16 @@ public static class SongDB
 
         // Return the list of songs
         return songs;
+    }
+
+    /// <summary>
+    /// Returns a list of all songs, sorted by the artist
+    /// </summary>
+    /// <param name="isAscendingOrder">If true, returns the songs sorted by artist A - Z</param>
+    /// <returns></returns>
+    public static List<Song> GetAllSongsByArtist(bool isAscendingOrder)
+    {
+        return GetSongs(isAscendingOrder ? "ORDER BY Artists ASC" : "ORDER BY Artists DESC");
     }
 
     public static void AddSong(Song song)

@@ -10,6 +10,7 @@ public sealed class AddSongForm : Form
     private readonly TextBox albumTextBox = new();
     private readonly TextBox streamsTextBox = new();
     private readonly TextBox fileLocationTextBox = new();
+    private readonly Label validationSummaryLabel = new();
 
     public Song? Song { get; private set; }
 
@@ -21,29 +22,37 @@ public sealed class AddSongForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(560, 330);
+        ClientSize = new Size(560, 360);
 
         TableLayoutPanel layout = new()
         {
             Dock = DockStyle.Fill,
             Padding = new Padding(12),
             ColumnCount = 2,
-            RowCount = 7
+            RowCount = 8
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        for (int i = 0; i < 6; i++)
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        for (int i = 0; i < 7; i++)
         {
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / 7));
         }
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / 7));
 
-        AddField(layout, 0, "Genre (optional)", genreTextBox);
-        AddField(layout, 1, "Artists (comma-separated)", artistsTextBox);
-        AddField(layout, 2, "Song title", songTitleTextBox);
-        AddField(layout, 3, "Album", albumTextBox);
-        AddField(layout, 4, "Number of streams", streamsTextBox);
-        AddField(layout, 5, "MP3 file location", fileLocationTextBox);
+        validationSummaryLabel.ForeColor = Color.Firebrick;
+        validationSummaryLabel.AutoSize = true;
+        validationSummaryLabel.MaximumSize = new Size(520, 0);
+        validationSummaryLabel.Visible = false;
+        validationSummaryLabel.AccessibleName = "Validation summary";
+        layout.Controls.Add(validationSummaryLabel, 0, 0);
+        layout.SetColumnSpan(validationSummaryLabel, 2);
+
+        AddField(layout, 1, "Genre (optional)", genreTextBox);
+        AddField(layout, 2, "Artists (comma-separated)", artistsTextBox);
+        AddField(layout, 3, "Song title", songTitleTextBox);
+        AddField(layout, 4, "Album", albumTextBox);
+        AddField(layout, 5, "Number of streams", streamsTextBox);
+        AddField(layout, 6, "MP3 file location", fileLocationTextBox);
 
         FlowLayoutPanel buttons = new()
         {
@@ -55,7 +64,7 @@ public sealed class AddSongForm : Form
         addButton.Click += AddButton_Click;
         buttons.Controls.Add(addButton);
         buttons.Controls.Add(cancelButton);
-        layout.Controls.Add(buttons, 0, 6);
+        layout.Controls.Add(buttons, 0, 7);
         layout.SetColumnSpan(buttons, 2);
 
         Controls.Add(layout);
@@ -88,54 +97,66 @@ public sealed class AddSongForm : Form
         string genre = genreTextBox.Text.Trim();
         string streamsText = streamsTextBox.Text.Trim();
 
-        string? validationError = null;
+        List<string> validationErrors = [];
+        Control? firstInvalidControl = null;
         if (artists.Length == 0)
         {
-            validationError = "Enter at least one artist.";
-            artistsTextBox.Focus();
+            validationErrors.Add("Enter at least one artist.");
+            firstInvalidControl ??= artistsTextBox;
         }
-        else if (songTitle.Length == 0)
+        if (songTitle.Length == 0)
         {
-            validationError = "Enter a song title.";
-            songTitleTextBox.Focus();
+            validationErrors.Add("Enter a song title.");
+            firstInvalidControl ??= songTitleTextBox;
         }
-        else if (album.Length == 0)
+        if (album.Length == 0)
         {
-            validationError = "Enter an album.";
-            albumTextBox.Focus();
+            validationErrors.Add("Enter an album.");
+            firstInvalidControl ??= albumTextBox;
         }
-        else if (fileLocation.Length == 0)
+        if (fileLocation.Length == 0)
         {
-            validationError = "Enter the MP3 file location.";
-            fileLocationTextBox.Focus();
-        }
-        else if (!ulong.TryParse(streamsText, NumberStyles.None, CultureInfo.InvariantCulture, out ulong numberOfStreams))
-        {
-            validationError = "Enter a non-negative whole number of streams.";
-            streamsTextBox.Focus();
-        }
-        else if (genre.Length > 100 || formattedArtists.Length > 500 || songTitle.Length > 374 || album.Length > 200 || fileLocation.Length > 260)
-        {
-            validationError = "One or more values exceed the maximum allowed length.";
-        }
-        else
-        {
-            Song = new Song
-            {
-                Genre = genre.Length == 0 ? null : genre,
-                Artists = [.. artists],
-                SongTitle = songTitle,
-                Album = album,
-                NumberOfStreams = numberOfStreams,
-                SongFileLocation = fileLocation
-            };
-            DialogResult = DialogResult.OK;
-            Close();
+            validationErrors.Add("Enter the MP3 file location.");
+            firstInvalidControl ??= fileLocationTextBox;
         }
 
-        if (validationError is not null)
+        bool streamsAreValid = ulong.TryParse(streamsText, NumberStyles.None, CultureInfo.InvariantCulture, out ulong numberOfStreams);
+        if (!streamsAreValid)
         {
-            MessageBox.Show(this, validationError, "Check song details", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            validationErrors.Add("Enter a non-negative whole number of streams.");
+            firstInvalidControl ??= streamsTextBox;
         }
+
+        if (genre.Length > 100 || formattedArtists.Length > 500 || songTitle.Length > 374 || album.Length > 200 || fileLocation.Length > 260)
+        {
+            validationErrors.Add("One or more values exceed the maximum allowed length.");
+            firstInvalidControl ??= genre.Length > 100 ? genreTextBox
+                : formattedArtists.Length > 500 ? artistsTextBox
+                : songTitle.Length > 374 ? songTitleTextBox
+                : album.Length > 200 ? albumTextBox
+                : fileLocationTextBox;
+        }
+
+        if (validationErrors.Count > 0)
+        {
+            validationSummaryLabel.Text = string.Join(Environment.NewLine, validationErrors);
+            validationSummaryLabel.Visible = true;
+            firstInvalidControl?.Focus();
+            return;
+        }
+
+        validationSummaryLabel.Text = string.Empty;
+        validationSummaryLabel.Visible = false;
+        Song = new Song
+        {
+            Genre = genre.Length == 0 ? null : genre,
+            Artists = [.. artists],
+            SongTitle = songTitle,
+            Album = album,
+            NumberOfStreams = numberOfStreams,
+            SongFileLocation = fileLocation
+        };
+        DialogResult = DialogResult.OK;
+        Close();
     }
 }
